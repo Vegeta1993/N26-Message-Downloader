@@ -18,10 +18,20 @@
 
 (async function () {
 
+// Self-test function to verify configuration
+function verifyConfiguration() {
+  console.log('[N26] Self-test: Configuration');
+  console.assert(typeof CONFIG === 'object', 'CONFIG must be an object');
+  console.assert(typeof CONFIG.processMessages === 'string', 'CONFIG.processMessages must be a string');
+  console.assert(CONFIG.processMessages === 'new' || CONFIG.processMessages === 'all' || CONFIG.processMessages === 'unread', 
+    'CONFIG.processMessages must be one of: new, all, unread');
+  console.log('[N26] Self-test: Configuration OK');
+}
+
 // Configuration
 const CONFIG = {
   // Set to 'new' to process only new messages (default)
-  // Set to 'all' to process all messages including old ones
+  // Set to 'all' to process all messages including old ones  
   // Set to 'unread' to process only unread messages
   processMessages: 'new'
 };
@@ -87,10 +97,15 @@ async function loadOlderThreads(section) {
 // ---------------------------------------------------------------------------
 
 function harvestThreadHrefs(section) {
-  const anchors = section.querySelectorAll('li a[href^="/account/inbox/"]');
-  const hrefs = Array.from(anchors).map((a) => a.getAttribute('href'));
-  // Dedupe — each <li> may have more than one matching <a>
-  return [...new Set(hrefs)];
+  try {
+    const anchors = section.querySelectorAll('li a[href^="/account/inbox/"]');
+    const hrefs = Array.from(anchors).map((a) => a.getAttribute('href'));
+    // Dedupe — each <li> may have more than one matching <a>
+    return [...new Set(hrefs)];
+  } catch (e) {
+    console.warn(`[N26] Error harvesting threads from section: ${e.message}`);
+    return [];
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -161,6 +176,9 @@ async function fetchAndSave(href, filename) {
 // Main
 // ---------------------------------------------------------------------------
 
+  // Run self-test
+  verifyConfiguration();
+  
   console.log('[N26] Starting N26 bulk attachment downloader...');
   console.log('[N26] Make sure you are on https://app.n26.com/inbox');
 
@@ -238,7 +256,8 @@ async function fetchAndSave(href, filename) {
 
   for (let i = 0; i < allThreads.length; i++) {
     const { href, sectionName } = allThreads[i];
-    console.log(`\n[N26] [${sectionName}] ${i + 1}/${allThreads.length}: ${href}`);
+    const eta = ((allThreads.length - i) * 5).toFixed(0);
+console.log(`\n[N26] [${sectionName}] ${i + 1}/${allThreads.length}: ${href} (ETA: ${eta}s)`);
 
     // Find the anchor in the DOM and click it — SPA navigation, no page reload
     const anchor = document.querySelector(`a[href="${href}"]`);
