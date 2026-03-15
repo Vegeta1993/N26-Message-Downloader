@@ -2,8 +2,12 @@
 // Paste this entire script into Firefox's DevTools console while on the N26 inbox page.
 // Prerequisites: logged in to N26, currently on https://app.n26.com/inbox
 //
+// Configuration:
+//   ONLY_NEW_SECTION: true = process only "New" section (recommended)
+//   ONLY_NEW_SECTION: false = process all sections (backward compatible)
+//
 // How it works:
-//   1. Loads all threads in both "New" and "Past conversations" sections
+//   1. Loads threads only in "New" section if ONLY_NEW_SECTION=true
 //   2. Harvests every thread URL from the list (no clicking needed)
 //   3. Clicks each thread's <a> link — triggers SPA navigation, no page reload
 //   4. Waits for the message panel to appear, then fetch()es the attachment
@@ -13,6 +17,14 @@
 // Safe to re-paste: all declarations are scoped inside the IIFE.
 
 (async function () {
+
+// Configuration
+const CONFIG = {
+  // Set to 'new' to process only new messages (default)
+  // Set to 'all' to process all messages including old ones
+  // Set to 'unread' to process only unread messages
+  processMessages: 'new'
+};
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -164,10 +176,37 @@ async function fetchAndSave(href, filename) {
     return;
   }
 
-  console.log(`[N26] Found ${sections.length} section(s). Loading all threads...`);
+  // Filter to appropriate section based on configuration
+  let targetSections = sections;
+  if (CONFIG.processMessages === 'new') {
+    targetSections = sections.filter(section => {
+      const heading = section.querySelector('h2');
+      return heading && heading.textContent.trim().toLowerCase().includes('new');
+    });
+    
+    if (targetSections.length === 0) {
+      console.warn('[N26] No "New" section found. Falling back to all sections.');
+      targetSections = sections;
+    }
+  } else if (CONFIG.processMessages === 'unread') {
+    targetSections = sections.filter(section => {
+      const heading = section.querySelector('h2');
+      return heading && heading.textContent.trim().toLowerCase().includes('unread');
+    });
+    
+    if (targetSections.length === 0) {
+      console.warn('[N26] No "Unread" section found. Falling back to all sections.');
+      targetSections = sections;
+    }
+  } else {
+    // 'all' or invalid value - process all sections
+    targetSections = sections;
+  }
 
-  // --- Phase 1: Load all threads in every section ---
-  for (const section of sections) {
+  console.log(`[N26] Found ${sections.length} section(s), processing ${targetSections.length} section(s) with config: ${CONFIG.processMessages}`);
+
+  // --- Phase 1: Load all threads in target sections ---
+  for (const section of targetSections) {
     const heading = section.querySelector('h2');
     const name = heading ? heading.textContent.trim() : 'Unknown';
     console.log(`\n[N26] === Loading section: "${name}" ===`);
@@ -177,7 +216,7 @@ async function fetchAndSave(href, filename) {
   // --- Phase 2: Harvest all thread hrefs ---
   const allThreads = []; // [{ href, sectionName }]
 
-  for (const section of sections) {
+  for (const section of targetSections) {
     const heading = section.querySelector('h2');
     const name = heading ? heading.textContent.trim() : 'Unknown';
     const hrefs = harvestThreadHrefs(section);
@@ -192,7 +231,7 @@ async function fetchAndSave(href, filename) {
     return;
   }
 
-  console.log(`\n[N26] Total threads to process: ${allThreads.length}`);
+  console.log(`\n[N26] Total threads to process: ${allThreads.length} (configured for ${CONFIG.processMessages})`);
 
   // --- Phase 3: Process each thread ---
   const stats = { downloaded: 0, skipped: 0, errors: 0 };
