@@ -63,6 +63,31 @@ This is a manual script project with no formal build system:
 - Focus on browser console compatibility
 - Prioritize simplicity and reliability over code elegance
 
+## Cursor Rules and Copilot Rules
+
+### Cursor Rules
+- No .cursor/rules/ directory exists
+- No .cursorrules file found
+
+### Copilot Rules
+- No .github/copilot-instructions.md file
+- No .github/ directory exists
+
+## Package.json and Build/Test/Lint Commands
+
+### Package.json Status
+- **No package.json file** - No Node.js project structure
+- **No dependency management** - No npm packages or libraries
+- **No build tools** - No webpack, rollup, vite, or similar bundlers
+- **No test framework** - No jest, mocha, or testing configuration
+- **No linting setup** - No ESLint, Prettier, or code quality tools
+
+### Development Commands
+- **No npm scripts** - No package.json to run scripts from
+- **No build process** - Script is meant to be pasted directly into browser console
+- **No testing** - Manual testing only in Firefox browser
+- **No linting** - No code quality tools configured
+
 ### Testing Approach
 - Manual testing in Firefox browser
 - Verify message clicking and file download functionality
@@ -76,9 +101,10 @@ This is a manual script project with no formal build system:
 
 ## Repository Status
 
-- **Git repository**: Initialized but no commits
+- **Git repository**: Initialized with one commit
 - **Branch**: master (default)
 - **Remote**: Not configured
-- **Structure**: Minimal - only README.md exists
+- **Structure**: Minimal - README.md, .gitignore, config file
+- **Current state**: Has staged changes (.gitignore)
 
 This project is designed for personal use with N26 banking automation and follows minimal development practices.
